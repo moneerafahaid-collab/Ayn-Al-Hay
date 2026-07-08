@@ -226,20 +226,6 @@ const WelcomeScreen = ({ onStart, onDashboard }: { onStart: () => void; onDashbo
     </div>
 
     <div className="flex-1 px-5 py-7 max-w-sm mx-auto w-full">
-      <div className="bg-white rounded-2xl p-5 mb-5 shadow-sm" style={{ border: `1px solid ${C.green}18` }}>
-        <div className="grid grid-cols-3 gap-3 mb-5">
-          {[{ icon: "⚡", label: "سريع وسهل" }, { icon: "📍", label: "تحديد دقيق" }, { icon: "✅", label: "متابعة فورية" }].map((f) => (
-            <div key={f.label} className="rounded-xl p-3 text-center" style={{ background: C.bg }}>
-              <div className="text-2xl mb-1">{f.icon}</div>
-              <span className="text-xs font-medium" style={{ color: C.gray }}>{f.label}</span>
-            </div>
-          ))}
-        </div>
-        <p className="text-sm leading-relaxed text-center" style={{ color: C.grayTint }}>
-          تمكّنك منصة <strong style={{ color: C.green }}>عين الحي</strong> من تقديم اقتراحاتك البلدية بسهولة عبر مسح رمز QR دون الحاجة إلى تسجيل دخول.
-        </p>
-      </div>
-
       <GovBtn onClick={onStart}>ابدأ الاقتراح</GovBtn>
       <p className="text-center text-xs mt-2 mb-5" style={{ color: C.grayTint }}>لا يتطلب تسجيل دخول</p>
 
@@ -299,17 +285,17 @@ const ReportTypeScreen = ({ onBack, onNext, selected, onSelect, otherText, onOth
         </div>}
       </button>
 
-      {selected === "أخرى" && (
+      {selected && (
         <div className="bg-white rounded-2xl p-4 mb-4" style={{ border: `1px solid ${C.green}25` }}>
-          <label className="text-sm font-semibold block mb-2" style={{ color: C.gray }}>وصف الاقتراح</label>
+          <label className="text-sm font-semibold block mb-2" style={{ color: C.gray }}>نوع الاقتراح</label>
           <textarea value={otherText} onChange={(e) => onOtherText(e.target.value.slice(0, 200))} rows={3}
-            placeholder="اكتب وصفًا مختصرًا للاقتراح..."
+            placeholder="اكتب نوع الاقتراح..."
             className="w-full rounded-xl p-3 text-sm resize-none outline-none transition-colors placeholder:opacity-40"
             style={{ background: C.bg, border: `1px solid ${C.green}25`, color: C.gray, fontFamily: "'Noto Sans Arabic', sans-serif" }} />
           <p className="text-left text-xs mt-1" style={{ color: C.grayTint }}>{otherText.length} / 200</p>
         </div>
       )}
-      <GovBtn onClick={onNext} disabled={!selected}>التالي</GovBtn>
+      <GovBtn onClick={onNext} disabled={!selected || !otherText.trim()}>التالي</GovBtn>
     </div>
   </div>
 );
@@ -417,7 +403,7 @@ const ReviewScreen = ({ onBack, onSend, reportType, otherText, photoName }: {
       <div className="bg-white rounded-2xl shadow-sm mb-5 overflow-hidden" style={{ border: `1px solid ${C.green}18` }}>
         {[
           { label: "نوع الاقتراح", value: reportType ?? "—" },
-          { label: "الوصف", value: otherText || (reportType !== "أخرى" ? `اقتراح ${reportType}` : "—") },
+          { label: "الوصف", value: otherText || "—" },
           { label: "الموقع", value: "24.7136° N, 46.6753° E" },
           { label: "الصورة", value: photoName ?? "لم تُرفق صورة" },
         ].map((row, i) => (
@@ -483,13 +469,6 @@ const DashSidebar = ({ active, onNav }: { active: Screen; onNav: (s: Screen) => 
     <aside className="hidden md:flex flex-col w-64 min-h-screen" style={{ background: C.navy, fontFamily: "'Noto Sans Arabic', sans-serif" }} dir="rtl">
       {/* Sidebar header */}
       <div className="p-5" style={{ borderBottom: `1px solid ${C.white}10` }}>
-        <div className="flex items-center gap-2 mb-3">
-          <svg width="16" height="10" viewBox="0 0 16 10" fill="none">
-            <rect width="16" height="3.3" fill="#006400"/><rect y="3.3" width="16" height="3.3" fill="white"/>
-            <rect y="6.6" width="16" height="3.3" fill="#006400"/>
-          </svg>
-          <span className="text-white text-[10px]" style={{ color: `${C.yellow}` }}>المملكة العربية السعودية</span>
-        </div>
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow">
             <AinAlHayLogo size={30} primary={C.green} accent={C.greenTint} bg={C.white} />
@@ -526,8 +505,8 @@ const DashSidebar = ({ active, onNav }: { active: Screen; onNav: (s: Screen) => 
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold" style={{ background: C.greenTint }}>م</div>
           <div>
-            <p className="text-white text-xs font-semibold">محمد العتيبي</p>
-            <p className="text-xs" style={{ color: `${C.white}50` }}>موظف بلدي</p>
+            <p className="text-white text-xs font-semibold">منيره الفهيد</p>
+            <p className="text-xs" style={{ color: `${C.white}50` }}>موظف الوكالة التحول الرقمي</p>
           </div>
         </div>
       </div>
