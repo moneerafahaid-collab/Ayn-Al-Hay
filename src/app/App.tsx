@@ -23,9 +23,11 @@ const C = {
 };
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-type Screen = "welcome" | "report-type" | "location" | "photo" | "review" | "thankyou" | "dashboard-home" | "userflow";
+type Screen = "welcome" | "report-type" | "location" | "photo" | "review" | "thankyou" | "explore" | "explore-place" | "dashboard-home" | "userflow";
 type ReportType = "إنارة" | "تشجير" | "نفايات" | "مرافق عامة" | "أخرى";
 type ReportStatus = "جديد" | "تحت المعالجة" | "منجز";
+type ServiceCategory = "الكل" | "صحة" | "تعليم" | "ترفيه" | "خدمات" | "تسوق" | "عبادة";
+type HailNeighborhood = "أشبيليا" | "المصيف" | "صبابة";
 
 interface Report {
   id: string; date: string; type: ReportType; description: string;
@@ -33,16 +35,139 @@ interface Report {
   status: ReportStatus; neighborhood: string;
 }
 
+interface Place {
+  id: string;
+  name: string;
+  category: Exclude<ServiceCategory, "الكل">;
+  neighborhood: HailNeighborhood;
+  description: string;
+  address: string;
+  lat: number;
+  lng: number;
+  hours: string;
+  distanceKm: number;
+  highlight: boolean;
+  tags: string[];
+}
+
 // ─── Mock data ────────────────────────────────────────────────────────────────
+const REGION_NAME = "حايل";
+const HAIL_NEIGHBORHOODS: HailNeighborhood[] = ["أشبيليا", "المصيف", "صبابة"];
+
 const MOCK_REPORTS: Report[] = [
-  { id: "SGA-2024-0041", date: "2024-06-01", type: "إنارة",        description: "عمود إنارة متعطل عند تقاطع شارع الملك فهد",         address: "شارع الملك فهد، تقاطع شارع التحلية",              lat: 24.7136, lng: 46.6753, hasPhoto: true,  status: "منجز",          neighborhood: "العليا" },
-  { id: "SGA-2024-0042", date: "2024-06-03", type: "نفايات",       description: "تراكم النفايات أمام المسجد منذ ثلاثة أيام",         address: "شارع عمر بن الخطاب، أمام مسجد الرحمة",          lat: 24.6877, lng: 46.7219, hasPhoto: false, status: "تحت المعالجة", neighborhood: "النزهة" },
-  { id: "SGA-2024-0043", date: "2024-06-05", type: "تشجير",        description: "شجرة مائلة تشكل خطرًا على المارة",                  address: "شارع الأمير سلطان، قرب مدرسة النخيل",           lat: 24.7251, lng: 46.6891, hasPhoto: true,  status: "جديد",          neighborhood: "الملز" },
-  { id: "SGA-2024-0044", date: "2024-06-07", type: "مرافق عامة",  description: "كسر في رصيف المشاة أمام المدرسة",                   address: "شارع الوزير، أمام مدرسة الروضة الابتدائية",     lat: 24.6993, lng: 46.7104, hasPhoto: true,  status: "تحت المعالجة", neighborhood: "الروضة" },
-  { id: "SGA-2024-0045", date: "2024-06-09", type: "إنارة",        description: "لمبتان متعطلتان في حديقة الحي",                      address: "حديقة العليا العامة، شارع العروبة",              lat: 24.7421, lng: 46.6612, hasPhoto: false, status: "جديد",          neighborhood: "العليا" },
-  { id: "SGA-2024-0046", date: "2024-06-10", type: "أخرى",         description: "باب حديقة عامة مكسور منذ أسبوع",                    address: "شارع الإمام سعود بن فيصل، حديقة السليمانية",    lat: 24.7085, lng: 46.6924, hasPhoto: false, status: "جديد",          neighborhood: "السليمانية" },
-  { id: "SGA-2024-0047", date: "2024-06-11", type: "نفايات",       description: "حاوية قمامة ممتلئة بالقرب من السوق",                 address: "شارع خالد بن الوليد، قرب السوق الشعبي",         lat: 24.6801, lng: 46.7350, hasPhoto: true,  status: "منجز",          neighborhood: "النزهة" },
+  { id: "SGA-2024-0041", date: "2024-06-01", type: "إنارة",        description: "عمود إنارة متعطل عند تقاطع شارع الأمير سلطان",     address: "شارع الأمير سلطان، حي أشبيليا",                 lat: 27.5340, lng: 41.7120, hasPhoto: true,  status: "منجز",          neighborhood: "أشبيليا" },
+  { id: "SGA-2024-0042", date: "2024-06-03", type: "نفايات",       description: "تراكم النفايات أمام المسجد منذ ثلاثة أيام",         address: "شارع بقعاء، أمام مسجد المصيف",                 lat: 27.5520, lng: 41.6980, hasPhoto: false, status: "تحت المعالجة", neighborhood: "المصيف" },
+  { id: "SGA-2024-0043", date: "2024-06-05", type: "تشجير",        description: "شجرة مائلة تشكل خطرًا على المارة",                  address: "شارع الملك عبدالعزيز، حي صبابة",               lat: 27.5180, lng: 41.6750, hasPhoto: true,  status: "جديد",          neighborhood: "صبابة" },
+  { id: "SGA-2024-0044", date: "2024-06-07", type: "مرافق عامة",  description: "كسر في رصيف المشاة أمام المدرسة",                   address: "شارع عبدالعزيز بن مساعد، مدرسة أشبيليا",       lat: 27.5365, lng: 41.7155, hasPhoto: true,  status: "تحت المعالجة", neighborhood: "أشبيليا" },
+  { id: "SGA-2024-0045", date: "2024-06-09", type: "إنارة",        description: "لمبتان متعطلتان في حديقة الحي",                      address: "حديقة المصيف العامة، شارع الخزامى",            lat: 27.5495, lng: 41.7015, hasPhoto: false, status: "جديد",          neighborhood: "المصيف" },
+  { id: "SGA-2024-0046", date: "2024-06-10", type: "أخرى",         description: "باب حديقة عامة مكسور منذ أسبوع",                    address: "حديقة صبابة، شارع الإسكان",                    lat: 27.5205, lng: 41.6780, hasPhoto: false, status: "جديد",          neighborhood: "صبابة" },
+  { id: "SGA-2024-0047", date: "2024-06-11", type: "نفايات",       description: "حاوية قمامة ممتلئة بالقرب من السوق",                 address: "سوق المصيف، قرب طريق بقعاء",                   lat: 27.5510, lng: 41.6965, hasPhoto: true,  status: "منجز",          neighborhood: "المصيف" },
 ];
+
+const MOCK_PLACES: Place[] = [
+  // أشبيليا
+  {
+    id: "PL-01", name: "حديقة أشبيليا العامة", category: "ترفيه", neighborhood: "أشبيليا",
+    description: "حديقة واسعة بممرات مشي، ألعاب أطفال، ومساحات خضراء للعائلات في حي أشبيليا.",
+    address: "شارع الأمير سلطان، حي أشبيليا، حايل", lat: 27.5340, lng: 41.7120,
+    hours: "٦ ص – ١٢ م", distanceKm: 0.4, highlight: true,
+    tags: ["عائلات", "مشي", "ألعاب"],
+  },
+  {
+    id: "PL-02", name: "مركز صحي أشبيليا", category: "صحة", neighborhood: "أشبيليا",
+    description: "خدمات رعاية أولية، تطعيمات، ومواعيد عيادات تخصصية لسكان الحي.",
+    address: "شارع عبدالعزيز بن مساعد، حي أشبيليا، حايل", lat: 27.5365, lng: 41.7155,
+    hours: "٨ ص – ٨ م", distanceKm: 0.7, highlight: true,
+    tags: ["عيادات", "تطعيمات"],
+  },
+  {
+    id: "PL-03", name: "مدرسة أشبيليا الابتدائية", category: "تعليم", neighborhood: "أشبيليا",
+    description: "مدرسة حكومية للمرحلة الابتدائية مع ملعب ومكتبة.",
+    address: "شارع الملك خالد، حي أشبيليا، حايل", lat: 27.5325, lng: 41.7100,
+    hours: "٧ ص – ٢ م", distanceKm: 0.9, highlight: false,
+    tags: ["تعليم", "أطفال"],
+  },
+  {
+    id: "PL-04", name: "مسجد أشبيليا", category: "عبادة", neighborhood: "أشبيليا",
+    description: "جامع الحي مع مصلى للنساء ومواقف للسيارات.",
+    address: "شارع الأمير نايف، حي أشبيليا، حايل", lat: 27.5355, lng: 41.7135,
+    hours: "مفتوح على مدار الساعة", distanceKm: 0.5, highlight: false,
+    tags: ["صلاة", "مواقف"],
+  },
+  // المصيف
+  {
+    id: "PL-05", name: "حديقة المصيف", category: "ترفيه", neighborhood: "المصيف",
+    description: "مساحة ترفيهية مظللة وممرات مشي تخدم سكان شمال حايل.",
+    address: "شارع الخزامى، حي المصيف، حايل", lat: 27.5495, lng: 41.7015,
+    hours: "٥ ص – ١٢ م", distanceKm: 0.6, highlight: true,
+    tags: ["عائلات", "مشي"],
+  },
+  {
+    id: "PL-06", name: "سوق المصيف", category: "تسوق", neighborhood: "المصيف",
+    description: "سوق يومي للمنتجات الطازجة والمؤن المنزلية قرب طريق بقعاء.",
+    address: "طريق بقعاء، حي المصيف، حايل", lat: 27.5510, lng: 41.6965,
+    hours: "٦ ص – ١١ م", distanceKm: 0.8, highlight: true,
+    tags: ["خضار", "مؤن"],
+  },
+  {
+    id: "PL-07", name: "مركز صحي المصيف", category: "صحة", neighborhood: "المصيف",
+    description: "رعاية أولية وصيدلية داخل المركز لخدمة سكان الحي.",
+    address: "شارع النيصية، حي المصيف، حايل", lat: 27.5520, lng: 41.6980,
+    hours: "٨ ص – ٨ م", distanceKm: 1.0, highlight: false,
+    tags: ["عيادات", "صيدلية"],
+  },
+  {
+    id: "PL-08", name: "ملعب المصيف الرياضي", category: "ترفيه", neighborhood: "المصيف",
+    description: "ملعب كرة قدم ومضمار جري مفتوح لسكان الحي.",
+    address: "شارع أجا، حي المصيف، حايل", lat: 27.5480, lng: 41.7030,
+    hours: "٥ ص – ١١ م", distanceKm: 1.2, highlight: false,
+    tags: ["رياضة", "جري"],
+  },
+  // صبابة
+  {
+    id: "PL-09", name: "حديقة صبابة", category: "ترفيه", neighborhood: "صبابة",
+    description: "حديقة حيّية هادئة مناسبة للعائلات والأطفال.",
+    address: "شارع الإسكان، حي صبابة، حايل", lat: 27.5205, lng: 41.6780,
+    hours: "٦ ص – ١٢ م", distanceKm: 0.5, highlight: true,
+    tags: ["عائلات", "أطفال"],
+  },
+  {
+    id: "PL-10", name: "بلدية حايل – خدمات صبابة", category: "خدمات", neighborhood: "صبابة",
+    description: "خدمات بلدية، استقبال البلاغات، ومتابعة المعاملات للمواطنين.",
+    address: "شارع الملك عبدالعزيز، حي صبابة، حايل", lat: 27.5180, lng: 41.6750,
+    hours: "٧:٣٠ ص – ٢:٣٠ م", distanceKm: 0.7, highlight: true,
+    tags: ["بلدية", "معاملات"],
+  },
+  {
+    id: "PL-11", name: "مسجد صبابة", category: "عبادة", neighborhood: "صبابة",
+    description: "جامع الحي مع مصلى للنساء ومواقف قريبة.",
+    address: "شارع شراف، حي صبابة، حايل", lat: 27.5195, lng: 41.6765,
+    hours: "مفتوح على مدار الساعة", distanceKm: 0.4, highlight: false,
+    tags: ["صلاة", "مواقف"],
+  },
+  {
+    id: "PL-12", name: "صيدلية صبابة", category: "صحة", neighborhood: "صبابة",
+    description: "صيدلية بساعات ممتدة مع خدمة توصيل داخل الحي.",
+    address: "شارع لبدة، حي صبابة، حايل", lat: 27.5215, lng: 41.6795,
+    hours: "٨ ص – ١٢ م", distanceKm: 0.9, highlight: false,
+    tags: ["أدوية", "توصيل"],
+  },
+];
+
+const SERVICE_CATEGORIES: { key: ServiceCategory; label: string }[] = [
+  { key: "الكل", label: "الكل" },
+  { key: "صحة", label: "صحة" },
+  { key: "تعليم", label: "تعليم" },
+  { key: "ترفيه", label: "ترفيه" },
+  { key: "خدمات", label: "خدمات" },
+  { key: "تسوق", label: "تسوق" },
+  { key: "عبادة", label: "عبادة" },
+];
+
+const openDirections = (place: Place) => {
+  const url = `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}&travelmode=walking`;
+  window.open(url, "_blank", "noopener,noreferrer");
+};
 
 const CHART_MONTHLY = [
   { month: "يناير", اقتراحات: 18 }, { month: "فبراير", اقتراحات: 24 },
@@ -54,8 +179,7 @@ const CHART_TYPES = [
   { name: "نفايات", عدد: 19 }, { name: "مرافق عامة", عدد: 11 }, { name: "أخرى", عدد: 5 },
 ];
 const CHART_NEIGHBORHOODS = [
-  { name: "العليا", عدد: 17 }, { name: "النزهة", عدد: 14 },
-  { name: "الملز", عدد: 9 }, { name: "الروضة", عدد: 7 }, { name: "السليمانية", عدد: 8 },
+  { name: "أشبيليا", عدد: 17 }, { name: "المصيف", عدد: 14 }, { name: "صبابة", عدد: 11 },
 ];
 
 const STATUS_CFG: Record<ReportStatus, { bg: string; text: string; border: string }> = {
@@ -208,7 +332,9 @@ const GovBtn = ({ children, onClick, variant = "primary", disabled = false, clas
 };
 
 // ─── Screen 1: Welcome ────────────────────────────────────────────────────────
-const WelcomeScreen = ({ onStart, onDashboard }: { onStart: () => void; onDashboard: () => void }) => (
+const WelcomeScreen = ({ onStart, onExplore, onDashboard }: {
+  onStart: () => void; onExplore: () => void; onDashboard: () => void;
+}) => (
   <div className="min-h-screen flex flex-col" style={{ background: C.bg, fontFamily: "'Noto Sans Arabic', sans-serif" }} dir="rtl">
     <GovHeader />
 
@@ -218,16 +344,24 @@ const WelcomeScreen = ({ onStart, onDashboard }: { onStart: () => void; onDashbo
         <AinAlHayLogo size={52} primary={C.green} accent={C.greenTint} bg={C.white} />
       </div>
       <h1 className="text-white text-2xl font-bold mb-1" style={{ fontFamily: "'Noto Naskh Arabic', serif" }}>عين الحي</h1>
-      <p style={{ color: C.greenPastel }} className="text-sm mb-3">منصة اقتراحات الأحياء الرسمية</p>
+      <p style={{ color: C.greenPastel }} className="text-sm mb-3">منصة أحياء منطقة حايل</p>
       <div className="flex items-center gap-2 px-3 py-1.5 rounded-full" style={{ background: "rgba(255,255,255,0.1)", border: `1px solid ${C.yellow}40` }}>
         <div className="w-2 h-2 rounded-full" style={{ background: C.yellow }}/>
         <span className="text-white text-xs" style={{ fontFamily: "'Noto Sans Arabic', sans-serif" }}>نظام التصميم الموحد – DGA Platforms Code</span>
       </div>
     </div>
 
-    <div className="flex-1 px-5 py-7 max-w-sm mx-auto w-full">
+    <div className="flex-1 px-5 py-7 max-w-sm mx-auto w-full space-y-3">
       <GovBtn onClick={onStart}>ابدأ الاقتراح</GovBtn>
-      <p className="text-center text-xs mt-2 mb-5" style={{ color: C.grayTint }}>لا يتطلب تسجيل دخول</p>
+      <p className="text-center text-xs -mt-1 mb-2" style={{ color: C.grayTint }}>لا يتطلب تسجيل دخول</p>
+
+      <GovBtn onClick={onExplore} variant="outline">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke={C.green} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="8" cy="8" r="6"/><path d="M8 4v4l2.5 1.5"/><path d="M3 11.5C4.2 13 6 14 8 14s3.8-1 5-2.5"/>
+        </svg>
+        استكشاف الحي
+      </GovBtn>
+      <p className="text-center text-xs -mt-1 mb-2" style={{ color: C.grayTint }}>خدمات وأبرز الأماكن مع الاتجاهات</p>
 
       <div className="pt-4" style={{ borderTop: `1px solid ${C.grayPastel}` }}>
         <GovBtn onClick={onDashboard} variant="outline">
@@ -325,7 +459,7 @@ const LocationScreen = ({ onBack, onNext, pinPos, onPinPos }: {
           ].map(([x,y,w,h],i) => <rect key={i} x={x} y={y} width={w} height={h} rx="3" fill={i%5===0?"#C2DCCF":i%3===0?"#CCE5D9":"#D5EBDF"}/>)}
           <rect x="130" y="190" width="88" height="40" rx="3" fill="#A8D5BC"/>
           <text x="174" y="214" textAnchor="middle" fontSize="9" fill={C.green} fontFamily="Noto Sans Arabic">حديقة الحي</text>
-          <text x="200" y="136" textAnchor="middle" fontSize="8" fill={C.grayTint} fontFamily="Noto Sans Arabic">شارع الملك فهد</text>
+          <text x="200" y="136" textAnchor="middle" fontSize="8" fill={C.grayTint} fontFamily="Noto Sans Arabic">حي أشبيليا – حايل</text>
         </svg>
         <div className="absolute pointer-events-none transition-all duration-150" style={{ left: pinPos.x - 16, top: pinPos.y - 40 }}>
           <IconPin color={C.green}/>
@@ -338,7 +472,7 @@ const LocationScreen = ({ onBack, onNext, pinPos, onPinPos }: {
           <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke={C.greenTint} strokeWidth="1.8" strokeLinecap="round"><circle cx="9" cy="9" r="7"/><path d="M9 5v4l3 2"/></svg>
           <div>
             <p className="text-xs font-semibold" style={{ color: C.gray }}>الإحداثيات</p>
-            <p className="text-xs font-mono" style={{ color: C.grayTint }}>24.7136° N, 46.6753° E</p>
+            <p className="text-xs font-mono" style={{ color: C.grayTint }}>27.5340° N, 41.7120° E</p>
           </div>
         </div>
         <GovBtn onClick={() => onPinPos({ x: 200, y: 150 })} variant="outline">
@@ -404,7 +538,7 @@ const ReviewScreen = ({ onBack, onSend, reportType, otherText, photoName }: {
         {[
           { label: "نوع الاقتراح", value: reportType ?? "—" },
           { label: "الوصف", value: otherText || "—" },
-          { label: "الموقع", value: "24.7136° N, 46.6753° E" },
+          { label: "الموقع", value: "27.5340° N, 41.7120° E · حي أشبيليا، حايل" },
           { label: "الصورة", value: photoName ?? "لم تُرفق صورة" },
         ].map((row, i) => (
           <div key={row.label} className="flex items-start gap-3 px-4 py-3.5" style={{ borderBottom: i < 3 ? `1px solid ${C.grayPastel}` : "none" }}>
@@ -450,6 +584,327 @@ const ThankyouScreen = ({ reportId }: { reportId: string }) => (
       <AinAlHayLogo size={32} primary={C.navy} accent={C.greenTint} bg={C.white} />
       <p className="text-xs" style={{ color: C.grayTint }}>عين الحي — منصة اقتراحات الأحياء</p>
       <p className="text-[10px]" style={{ color: C.grayTint }}>مدعومة بنظام التصميم الموحد · DGA</p>
+    </div>
+  </div>
+);
+
+// ─── Explore: category icon ───────────────────────────────────────────────────
+const CategoryIcon = ({ category, size = 22, color = C.green }: {
+  category: Place["category"]; size?: number; color?: string;
+}) => {
+  const props = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: color, strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  switch (category) {
+    case "صحة":
+      return <svg {...props}><path d="M12 3v18M3 12h18"/><rect x="4" y="4" width="16" height="16" rx="3"/></svg>;
+    case "تعليم":
+      return <svg {...props}><path d="M3 10l9-5 9 5-9 5-9-5z"/><path d="M7 12v5c0 1 2.5 3 5 3s5-2 5-3v-5"/><path d="M21 10v6"/></svg>;
+    case "ترفيه":
+      return <svg {...props}><path d="M12 3c-3 4-7 6.5-7 11a7 7 0 0014 0c0-4.5-4-7-7-11z"/><path d="M10 17h4"/></svg>;
+    case "خدمات":
+      return <svg {...props}><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>;
+    case "تسوق":
+      return <svg {...props}><path d="M4 7h16l-1.5 12H5.5L4 7z"/><path d="M8 7a4 4 0 018 0"/></svg>;
+    case "عبادة":
+      return <svg {...props}><path d="M12 3l7 4v5c0 4-3 7-7 9-4-2-7-5-7-9V7l7-4z"/><path d="M12 10v5M10 12h4"/></svg>;
+    default:
+      return <svg {...props}><circle cx="12" cy="12" r="8"/></svg>;
+  }
+};
+
+// ─── Explore Neighborhood ─────────────────────────────────────────────────────
+const ExploreScreen = ({ onBack, onOpenPlace }: {
+  onBack: () => void; onOpenPlace: (place: Place) => void;
+}) => {
+  const [neighborhood, setNeighborhood] = useState<HailNeighborhood | "الكل">("الكل");
+  const [category, setCategory] = useState<ServiceCategory>("الكل");
+  const [query, setQuery] = useState("");
+
+  const inScope = MOCK_PLACES.filter(p => neighborhood === "الكل" || p.neighborhood === neighborhood);
+  const highlights = inScope.filter(p => p.highlight);
+  const filtered = inScope.filter(p => {
+    const byCat = category === "الكل" || p.category === category;
+    const q = query.trim();
+    const byQuery = !q || p.name.includes(q) || p.address.includes(q) || p.neighborhood.includes(q) || p.tags.some(t => t.includes(q));
+    return byCat && byQuery;
+  });
+
+  const serviceCounts = SERVICE_CATEGORIES.filter(c => c.key !== "الكل").map(c => ({
+    ...c,
+    count: inScope.filter(p => p.category === c.key).length,
+  }));
+
+  return (
+    <div className="min-h-screen flex flex-col" style={{ background: C.bg, fontFamily: "'Noto Sans Arabic', sans-serif" }} dir="rtl">
+      <CivicHeader title="استكشاف الحي" onBack={onBack} />
+
+      <div className="flex-1 px-4 pb-8 pt-4 space-y-5">
+        {/* Region intro */}
+        <div className="rounded-2xl p-4 text-white" style={{ background: `linear-gradient(145deg, ${C.navy} 0%, ${C.green} 100%)` }}>
+          <p className="text-xs mb-1" style={{ color: C.greenPastel }}>منطقة {REGION_NAME}</p>
+          <h2 className="text-xl font-bold mb-1" style={{ fontFamily: "'Noto Naskh Arabic', serif" }}>
+            {neighborhood === "الكل" ? "أحياء حايل المحددة" : `حي ${neighborhood}`}
+          </h2>
+          <p className="text-xs leading-relaxed" style={{ color: `${C.white}cc` }}>
+            استكشف خدمات وأبرز الأماكن في أشبيليا والمصيف وصبابة مع اتجاهات مباشرة للموقع.
+          </p>
+          <div className="flex gap-3 mt-3">
+            <div className="rounded-xl px-3 py-2 flex-1" style={{ background: "rgba(255,255,255,0.12)" }}>
+              <p className="text-[10px]" style={{ color: C.greenPastel }}>الأماكن</p>
+              <p className="text-sm font-bold">{inScope.length}</p>
+            </div>
+            <div className="rounded-xl px-3 py-2 flex-1" style={{ background: "rgba(255,255,255,0.12)" }}>
+              <p className="text-[10px]" style={{ color: C.greenPastel }}>أبرز المعالم</p>
+              <p className="text-sm font-bold">{highlights.length}</p>
+            </div>
+            <div className="rounded-xl px-3 py-2 flex-1" style={{ background: "rgba(255,255,255,0.12)" }}>
+              <p className="text-[10px]" style={{ color: C.greenPastel }}>الأحياء</p>
+              <p className="text-sm font-bold">{HAIL_NEIGHBORHOODS.length}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Neighborhood picker */}
+        <section>
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="font-semibold text-sm" style={{ color: C.navy, fontFamily: "'Noto Naskh Arabic', serif" }}>اختر الحي</h3>
+            <span className="text-xs" style={{ color: C.grayTint }}>منطقة {REGION_NAME}</span>
+          </div>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            <button onClick={() => setNeighborhood("الكل")}
+              className="flex-shrink-0 px-4 py-2 rounded-full text-xs font-semibold transition-all"
+              style={{
+                background: neighborhood === "الكل" ? C.green : C.white,
+                color: neighborhood === "الكل" ? C.white : C.gray,
+                border: `1.5px solid ${neighborhood === "الكل" ? C.green : C.grayPastel}`,
+              }}>
+              كل الأحياء
+            </button>
+            {HAIL_NEIGHBORHOODS.map(n => (
+              <button key={n} onClick={() => setNeighborhood(n)}
+                className="flex-shrink-0 px-4 py-2 rounded-full text-xs font-semibold transition-all"
+                style={{
+                  background: neighborhood === n ? C.green : C.white,
+                  color: neighborhood === n ? C.white : C.gray,
+                  border: `1.5px solid ${neighborhood === n ? C.green : C.grayPastel}`,
+                }}>
+                حي {n}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* Search */}
+        <div className="bg-white rounded-2xl px-3 py-2.5 flex items-center gap-2 shadow-sm" style={{ border: `1px solid ${C.green}18` }}>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke={C.grayTint} strokeWidth="1.6" strokeLinecap="round">
+            <circle cx="7" cy="7" r="5"/><path d="M14 14l-3-3"/>
+          </svg>
+          <input
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            placeholder="ابحث عن خدمة أو مكان..."
+            className="flex-1 bg-transparent text-sm outline-none placeholder:opacity-40"
+            style={{ color: C.gray, fontFamily: "'Noto Sans Arabic', sans-serif" }}
+          />
+        </div>
+
+        {/* Services */}
+        <section>
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="font-semibold text-sm" style={{ color: C.navy, fontFamily: "'Noto Naskh Arabic', serif" }}>خدمات الحي</h3>
+            <span className="text-xs" style={{ color: C.grayTint }}>اختر التصنيف</span>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {serviceCounts.map(s => {
+              const active = category === s.key;
+              return (
+                <button key={s.key} onClick={() => setCategory(active ? "الكل" : s.key)}
+                  className="bg-white rounded-2xl p-3 flex flex-col items-center gap-1.5 transition-all active:scale-[0.97]"
+                  style={{
+                    border: `2px solid ${active ? C.green : "transparent"}`,
+                    boxShadow: active ? `0 0 0 3px ${C.yellow}35` : "0 1px 4px rgba(0,0,0,0.06)",
+                  }}>
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: `${active ? C.green : C.greenTint}14` }}>
+                    <CategoryIcon category={s.key as Place["category"]} color={active ? C.green : C.greenTint} />
+                  </div>
+                  <span className="text-xs font-semibold" style={{ color: active ? C.green : C.gray }}>{s.label}</span>
+                  <span className="text-[10px]" style={{ color: C.grayTint }}>{s.count} أماكن</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Highlights */}
+        {category === "الكل" && !query.trim() && highlights.length > 0 && (
+          <section>
+            <h3 className="font-semibold text-sm mb-3" style={{ color: C.navy, fontFamily: "'Noto Naskh Arabic', serif" }}>أبرز الأماكن</h3>
+            <div className="flex gap-3 overflow-x-auto pb-1 -mx-1 px-1">
+              {highlights.map(place => (
+                <button key={place.id} onClick={() => onOpenPlace(place)}
+                  className="bg-white rounded-2xl p-4 text-right flex-shrink-0 w-56 transition-all active:scale-[0.98] shadow-sm"
+                  style={{ border: `1px solid ${C.green}18` }}>
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: `${C.green}12` }}>
+                      <CategoryIcon category={place.category} color={C.green} />
+                    </div>
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ background: `${C.yellow}22`, color: "#B7770D" }}>مميز</span>
+                  </div>
+                  <p className="text-sm font-semibold mb-1" style={{ color: C.gray }}>{place.name}</p>
+                  <p className="text-xs mb-2 line-clamp-2" style={{ color: C.grayTint }}>{place.description}</p>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px]" style={{ color: C.green }}>{place.distanceKm} كم</span>
+                    <span className="text-[11px]" style={{ color: C.grayTint }}>حي {place.neighborhood}</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Places list */}
+        <section>
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="font-semibold text-sm" style={{ color: C.navy, fontFamily: "'Noto Naskh Arabic', serif" }}>
+              {category === "الكل" ? "جميع الأماكن" : `أماكن ${category}`}
+            </h3>
+            <span className="text-xs font-bold px-2 py-0.5 rounded-full" style={{ background: `${C.green}15`, color: C.green }}>{filtered.length}</span>
+          </div>
+
+          {filtered.length === 0 ? (
+            <div className="bg-white rounded-2xl p-8 text-center" style={{ border: `1px solid ${C.green}12` }}>
+              <p className="text-sm" style={{ color: C.grayTint }}>لا توجد أماكن مطابقة</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {filtered.map(place => (
+                <div key={place.id} className="bg-white rounded-2xl p-4 shadow-sm" style={{ border: `1px solid ${C.green}12` }}>
+                  <button onClick={() => onOpenPlace(place)} className="w-full text-right">
+                    <div className="flex items-start gap-3">
+                      <div className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: `${C.greenTint}15` }}>
+                        <CategoryIcon category={place.category} color={C.green} />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-0.5">
+                          <p className="text-sm font-semibold truncate" style={{ color: C.gray }}>{place.name}</p>
+                          {place.highlight && (
+                            <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full flex-shrink-0" style={{ background: `${C.yellow}22`, color: "#B7770D" }}>أبرز</span>
+                          )}
+                        </div>
+                        <p className="text-xs truncate" style={{ color: C.grayTint }}>{place.address}</p>
+                        <div className="flex items-center gap-3 mt-1.5">
+                          <span className="text-[11px]" style={{ color: C.greenTint }}>حي {place.neighborhood}</span>
+                          <span className="text-[11px]" style={{ color: C.green }}>{place.distanceKm} كم</span>
+                          <span className="text-[11px]" style={{ color: C.grayTint }}>{place.hours}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+                  <div className="mt-3 pt-3 flex gap-2" style={{ borderTop: `1px solid ${C.grayPastel}` }}>
+                    <button onClick={() => onOpenPlace(place)}
+                      className="flex-1 text-xs font-semibold py-2.5 rounded-full transition-colors"
+                      style={{ color: C.green, border: `1.5px solid ${C.green}`, background: C.white }}>
+                      التفاصيل
+                    </button>
+                    <button onClick={() => openDirections(place)}
+                      className="flex-1 text-xs font-semibold py-2.5 rounded-full text-white flex items-center justify-center gap-1.5 transition-colors"
+                      style={{ background: C.green }}>
+                      <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="white" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M2 6.5h8M7 3.5l3 3-3 3"/>
+                      </svg>
+                      الاتجاهات
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+};
+
+// ─── Place Detail + Directions ────────────────────────────────────────────────
+const PlaceDetailScreen = ({ place, onBack }: { place: Place; onBack: () => void }) => (
+  <div className="min-h-screen flex flex-col" style={{ background: C.bg, fontFamily: "'Noto Sans Arabic', sans-serif" }} dir="rtl">
+    <CivicHeader title="تفاصيل المكان" onBack={onBack} />
+
+    <div className="flex-1 px-4 pb-8 pt-4 space-y-4">
+      {/* Map preview */}
+      <div className="relative rounded-2xl overflow-hidden shadow-md" style={{ height: 180, background: "#E8F2ED" }}>
+        <svg width="100%" height="100%" viewBox="0 0 400 180" className="absolute inset-0">
+          <rect width="400" height="180" fill="#E8F2ED"/>
+          {[50,100,150,200,250,300,350].map(x => <line key={`v${x}`} x1={x} y1="0" x2={x} y2="180" stroke="white" strokeWidth="6"/>)}
+          {[45,90,135].map(y => <line key={`h${y}`} x1="0" y1={y} x2="400" y2={y} stroke="white" strokeWidth="6"/>)}
+          {[[20,20,50,30],[80,20,60,30],[150,20,70,30],[230,20,50,30],[290,20,80,30],
+            [20,70,70,30],[100,70,50,30],[160,70,90,30],[260,70,50,30],[320,70,50,30],
+            [20,120,50,30],[80,120,80,30],[170,120,50,30],[230,120,70,30],[310,120,60,30],
+          ].map(([x,y,w,h],i) => <rect key={i} x={x} y={y} width={w} height={h} rx="3" fill={i%4===0?"#C2DCCF":"#D5EBDF"}/>)}
+        </svg>
+        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-full pointer-events-none">
+          <IconPin color={C.green}/>
+        </div>
+        <div className="absolute bottom-2 left-2 bg-white/90 rounded-lg px-2 py-1 text-[10px]" style={{ color: C.gray }}>
+          {place.lat.toFixed(4)}° N, {place.lng.toFixed(4)}° E
+        </div>
+      </div>
+
+      <div className="bg-white rounded-2xl p-5 shadow-sm space-y-4" style={{ border: `1px solid ${C.green}12` }}>
+        <div className="flex items-start gap-3">
+          <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: `${C.green}12` }}>
+            <CategoryIcon category={place.category} size={24} color={C.green} />
+          </div>
+          <div className="flex-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-lg font-bold" style={{ color: C.navy, fontFamily: "'Noto Naskh Arabic', serif" }}>{place.name}</h2>
+              {place.highlight && (
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ background: `${C.yellow}22`, color: "#B7770D" }}>أبرز الأماكن</span>
+              )}
+            </div>
+            <p className="text-xs mt-1" style={{ color: C.greenTint }}>{place.category} · حي {place.neighborhood} · {REGION_NAME}</p>
+          </div>
+        </div>
+
+        <p className="text-sm leading-relaxed" style={{ color: C.gray }}>{place.description}</p>
+
+        <div className="space-y-3">
+          {[
+            { label: "العنوان", value: place.address },
+            { label: "ساعات العمل", value: place.hours },
+            { label: "المسافة التقريبية", value: `${place.distanceKm} كم سيرًا على الأقدام` },
+            { label: "الإحداثيات", value: `${place.lat}, ${place.lng}` },
+          ].map((row, i) => (
+            <div key={row.label} className="flex items-start gap-3 py-2.5" style={{ borderTop: i === 0 ? `1px solid ${C.grayPastel}` : undefined, borderBottom: `1px solid ${C.grayPastel}` }}>
+              <span className="text-xs w-28 flex-shrink-0 pt-0.5" style={{ color: C.grayTint }}>{row.label}</span>
+              <span className="text-sm font-semibold flex-1" style={{ color: C.gray }}>{row.value}</span>
+            </div>
+          ))}
+        </div>
+
+        {place.tags.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {place.tags.map(tag => (
+              <span key={tag} className="text-xs px-2.5 py-1 rounded-full" style={{ background: `${C.green}10`, color: C.green }}>{tag}</span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="rounded-xl p-4 flex gap-3" style={{ background: `${C.greenTint}12`, border: `1px solid ${C.greenTint}30` }}>
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke={C.green} strokeWidth="1.8" strokeLinecap="round" className="flex-shrink-0 mt-0.5">
+          <circle cx="9" cy="9" r="7"/><path d="M9 9v4M9 6v1"/>
+        </svg>
+        <p className="text-xs leading-relaxed" style={{ color: C.green }}>
+          اضغط «الاتجاهات» لفتح خرائط Google والانتقال إلى الموقع مباشرة من موقعك الحالي.
+        </p>
+      </div>
+
+      <GovBtn onClick={() => openDirections(place)}>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M2 8h10M9 4l4 4-4 4"/>
+        </svg>
+        الاتجاهات إلى الموقع
+      </GovBtn>
     </div>
   </div>
 );
@@ -760,6 +1215,7 @@ const UserFlowScreen = ({ onNav }: { onNav: (s: Screen) => void }) => {
   const nodes = [
     { id: "qr",       label: "مسح QR",      sub: "دخول المواطن",    color: C.navy,      icon: "▦" },
     { id: "welcome",  label: "الترحيب",      sub: "عين الحي",        color: C.green,     icon: "🏠" },
+    { id: "explore",  label: "استكشاف الحي", sub: "خدمات وأماكن",   color: C.greenTint, icon: "🧭", optional: true },
     { id: "type",     label: "نوع الاقتراح",   sub: "٥ تصنيفات",      color: C.green,     icon: "📋" },
     { id: "desc",     label: "الوصف",        sub: "اختياري",         color: C.greenTint, icon: "✏️", optional: true },
     { id: "location", label: "الموقع",       sub: "خريطة تفاعلية",  color: C.green,     icon: "📍" },
@@ -838,8 +1294,14 @@ export default function App() {
   const [pinPos, setPinPos] = useState({ x: 200, y: 150 });
   const [photoName, setPhotoName] = useState<string | null>(null);
   const [reportId] = useState(() => `SGA-2024-${String(Math.floor(Math.random() * 900) + 48).padStart(4, "0")}`);
+  const [selectedPlace, setSelectedPlace] = useState<Place | null>(null);
 
   const isDash = screen.startsWith("dashboard") || screen === "userflow";
+
+  const openPlace = (place: Place) => {
+    setSelectedPlace(place);
+    setScreen("explore-place");
+  };
 
   return (
     <div className="size-full" style={{ fontFamily: "'Noto Sans Arabic', sans-serif" }}>
@@ -851,7 +1313,19 @@ export default function App() {
         </div>
       ) : (
         <div className="max-w-sm mx-auto min-h-screen">
-          {screen === "welcome"     && <WelcomeScreen onStart={() => setScreen("report-type")} onDashboard={() => setScreen("dashboard-home")} />}
+          {screen === "welcome"     && (
+            <WelcomeScreen
+              onStart={() => setScreen("report-type")}
+              onExplore={() => setScreen("explore")}
+              onDashboard={() => setScreen("dashboard-home")}
+            />
+          )}
+          {screen === "explore" && (
+            <ExploreScreen onBack={() => setScreen("welcome")} onOpenPlace={openPlace} />
+          )}
+          {screen === "explore-place" && selectedPlace && (
+            <PlaceDetailScreen place={selectedPlace} onBack={() => setScreen("explore")} />
+          )}
           {screen === "report-type" && <ReportTypeScreen onBack={() => setScreen("welcome")} onNext={() => setScreen("location")} selected={reportType} onSelect={setReportType} otherText={otherText} onOtherText={setOtherText} />}
           {screen === "location"    && <LocationScreen onBack={() => setScreen("report-type")} onNext={() => setScreen("photo")} pinPos={pinPos} onPinPos={setPinPos} />}
           {screen === "photo"       && <PhotoScreen onBack={() => setScreen("location")} onNext={() => setScreen("review")} photoName={photoName} onPhoto={setPhotoName} />}
